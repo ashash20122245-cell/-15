@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جهان کارتونک</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, sans-serif; }
+  body { background: #0a0f1a; color: #e0e6f0; min-height: 100vh; overflow-x: hidden; }
+  #app { max-width: 1100px; margin: 0 auto; padding: 15px; }
+  h1.title { text-align: center; font-size: 2em; margin: 15px 0; color: #ffd166; text-shadow: 0 0 20px #ffb70380; }
+  h1.title span { color: #06d6a0; }
+  .country-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 10px; max-height: 70vh; overflow-y: auto; }
+  .country-card { background: #16213e; border: 1px solid #2a3a5a; border-radius: 14px; padding: 12px 6px; text-align: center; cursor: pointer; transition: all .25s; }
+  .country-card:hover { border-color: #06d6a0; transform: translateY(-3px); }
+  .country-card .flag { font-size: 2.2em; }
+  .country-card .name { font-size: .9em; margin-top: 6px; color: #cfe3ff; }
+  .menu-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 15px 0; }
+  .menu-bar button { background: #1b2a4a; color: #cfe3ff; border: 1px solid #2c4a7a; padding: 10px 16px; border-radius: 10px; cursor: pointer; font-size: .9em; transition: all .2s; }
+  .menu-bar button.active { background: #06d6a0; color: #041a14; font-weight: bold; }
+  .panel { background: #131c30; border: 1px solid #24365a; border-radius: 16px; padding: 18px; min-height: 420px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stat-card { background: #0e1626; border: 1px solid #23355a; border-radius: 14px; padding: 16px; text-align: center; }
+  .stat-card .icon { font-size: 2em; }
+  .stat-card .val { font-size: 1.6em; font-weight: bold; color: #ffd166; margin: 6px 0; }
+  .stat-card .lbl { font-size: .85em; color: #8fa3c8; }
+  .places { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .place-card { background: #0e1626; border: 1px solid #23355a; border-radius: 16px; padding: 16px; text-align: center; }
+  .place-card img { width: 100%; height: 120px; object-fit: cover; border-radius: 12px; }
+  .place-card .pname { margin: 10px 0 4px; font-weight: bold; }
+  .place-card .lvl { color: #06d6a0; font-size: .9em; }
+  .upg-btn { margin-top: 10px; padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer; background: #e63946; color: #fff; font-weight: bold; }
+  #worldMapSVG { width: 100%; background: #0a1525; border-radius: 14px; }
+  #worldMapSVG circle { fill: #1a2a4a; stroke: #0a1525; cursor: pointer; transition: fill .3s; }
+  #worldMapSVG circle:hover { fill: #2c4a7a; }
+  #worldMapSVG circle.conquered { fill: #06d6a0; }
+  #worldMapSVG circle.myland { fill: #ffd166; }
+  #worldMapSVG circle.target { fill: #e63946; }
+  .battle-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 15px; }
+  .battle-actions button { padding: 12px 20px; border-radius: 12px; border: none; cursor: pointer; font-size: 1em; font-weight: bold; }
+  .btn-attack { background: #e63946; color: #fff; }
+  .btn-missile { background: #ff9f1c; color: #2a1500; }
+  .btn-sanction { background: #6a5acd; color: #fff; }
+  #battleStage { position: relative; height: 240px; background: #0a1525; border-radius: 14px; overflow: hidden; }
+  .soldier { position: absolute; bottom: 20px; font-size: 2em; transition: all 1.2s; }
+  .soldier.left { left: 20px; } .soldier.right { right: 20px; }
+  .missile { position: absolute; font-size: 1.8em; left: 20px; bottom: 50%; transition: left 1.4s linear; }
+  .boom { position: absolute; font-size: 3em; animation: boomAnim .8s forwards; }
+  @keyframes boomAnim { 0%{transform:scale(0);opacity:1;} 100%{transform:scale(2.2);opacity:0;} }
+  #battleLog { margin-top: 10px; color: #8fa3c8; text-align: center; }
+  .settings-row { display: flex; align-items: center; gap: 12px; margin: 16px 0; justify-content: center; }
+  .about-box { background: #0e1626; border: 1px solid #23355a; border-radius: 12px; padding: 14px; margin-top: 14px; line-height: 1.9; }
+  .hidden { display: none !important; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #06d6a0; color: #041a14; padding: 12px 22px; border-radius: 12px; font-weight: bold; z-index: 999; }
+</style>
+</head>
+<body>
+<div id="app">
+<section id="countrySelect">
+  <h1 class="title">🌍 جهان <span>کارتونک</span> 🌍</h1>
+  <p style="text-align:center;color:#8fa3c8;">کشور خود را انتخاب کنید</p>
+  <div class="country-grid" id="countryGrid"></div>
+</section>
+<section id="gameUI" class="hidden">
+  <h1 class="title">🌍 جهان <span>کارتونک</span> 🌍</h1>
+  <div class="menu-bar">
+    <button data-tab="dash" class="active">📊 داشبورد</button>
+    <button data-tab="conquest">🗺️ نقشه فتح</button>
+    <button data-tab="home">🏰 نقشه کشور</button>
+    <button data-tab="battle">⚔️ نبرد</button>
+    <button data-tab="settings">⚙️ تنظیمات</button>
+  </div>
+  <div class="panel" id="tab-dash">
+    <h2 style="color:#ffd166;margin-bottom:14px;">📊 داشبورد</h2>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="icon">🌾</div><div class="val" id="uiFood">0</div><div class="lbl">آذوقه</div></div>
+      <div class="stat-card"><div class="icon">🪖</div><div class="val" id="uiSoldiers">0</div><div class="lbl">سرباز</div></div>
+      <div class="stat-card"><div class="icon">🚀</div><div class="val" id="uiMissiles">0</div><div class="lbl">موشک</div></div>
+      <div class="stat-card"><div class="icon">💰</div><div class="val" id="uiCoins">0</div><div class="lbl">سکه</div></div>
+      <div class="stat-card"><div class="icon">🏳️</div><div class="val" id="uiConquered">0</div><div class="lbl">فتح‌شده</div></div>
+      <div class="stat-card"><div class="icon">🤕</div><div class="val" id="uiWounded">0</div><div class="lbl">مجروح</div></div>
+    </div>
+  </div>
+  <div class="panel hidden" id="tab-conquest">
+    <h2 style="color:#ffd166;margin-bottom:10px;">🗺️ نقشه جهان</h2>
+    <p style="color:#8fa3c8;font-size:.8em;margin-bottom:8px;">روی کشور کلیک کن تا هدف انتخاب شود</p>
+    <svg id="worldMapSVG" viewBox="0 0 1000 500"></svg>
+  </div>
+  <div class="panel hidden" id="tab-home">
+    <h2 style="color:#ffd166;margin-bottom:14px;">🏰 کشور من</h2>
+    <div class="places">
+      <div class="place-card"><img src="https://images.unsplash.com/photo-1586773860418-d37222d8fce3?w=400"><div class="pname">🏥 بیمارستان</div><div class="lvl">سطح: <span id="lvlHospital">1</span></div><button class="upg-btn" onclick="upgrade('hospital')">⬆️ ارتقا</button></div>
+      <div class="place-card"><img src="https://images.unsplash.com/photo-1564507592333-c60657eea523?w=400"><div class="pname">🏛️ قصر</div><div class="lvl">سطح: <span id="lvlPalace">1</span></div><button class="upg-btn" onclick="upgrade('palace')">⬆️ ارتقا</button></div>
+      <div class="place-card"><img src="https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=400"><div class="pname">🌾 کشاورزی</div><div class="lvl">سطح: <span id="lvlFarm">1</span></div><button class="upg-btn" onclick="upgrade('farm')">⬆️ ارتقا</button></div>
+    </div>
+    <button class="upg-btn" style="margin-top:14px;background:#06d6a0;color:#041a14;" onclick="healSoldiers()">💊 درمان مجروحین</button>
+  </div>
+  <div class="panel hidden" id="tab-battle">
+    <h2 style="color:#ffd166;margin-bottom:10px;">⚔️ نبرد</h2>
+    <p style="color:#8fa3c8;">هدف: <span id="targetName">انتخاب نشده</span></p>
+    <div class="battle-actions">
+      <button class="btn-sanction" onclick="doSanction()">🚫 تحریم</button>
+      <button class="btn-missile" onclick="doMissile()">🚀 موشک</button>
+      <button class="btn-attack" onclick="doAttack()">⚔️ حمله</button>
+    </div>
+    <div id="battleStage"></div>
+    <div id="battleLog">آماده نبرد...</div>
+  </div>
+  <div class="panel hidden" id="tab-settings">
+    <h2 style="color:#ffd166;margin-bottom:14px;">⚙️ تنظیمات</h2>
+    <div class="settings-row"><label>🔊 صدا:</label><input type="range" id="volume" min="0" max="100" value="40"><span id="volVal">40%</span></div>
+    <div class="settings-row"><label>💡 نور:</label><input type="range" id="brightness" min="30" max="150" value="100"><span id="brVal">100%</span></div>
+    <div class="about-box"><b>👨‍💻 سازنده:</b> امیرحسین شفیعی<br><b>📋 مدیریت:</b> امیرحسین کول‌زاده<br><b>🏢 شرکت:</b> کارتونک</div>
+    <button class="upg-btn" style="margin-top:14px;background:#e63946" onclick="resetGame()">🗑️ شروع مجدد</button>
+  </div>
+</section>
+</div>
+<script>
+const COUNTRIES = {
+  IR:{name:'ایران',flag:'🇮🇷',power:75},TR:{name:'ترکیه',flag:'🇹🇷',power:70},SA:{name:'عربستان',flag:'🇸🇦',power:65},IQ:{name:'عراق',flag:'🇮🇶',power:50},AF:{name:'افغانستان',flag:'🇦🇫',power:40},PK:{name:'پاکستان',flag:'🇵🇰',power:60},RU:{name:'روسیه',flag:'🇷🇺',power:90},CN:{name:'چین',flag:'🇨🇳',power:92},US:{name:'آمریکا',flag:'🇺🇸',power:95},DE:{name:'آلمان',flag:'🇩🇪',power:80},FR:{name:'فرانسه',flag:'🇫🇷',power:78},GB:{name:'انگلیس',flag:'🇬🇧',power:82},IN:{name:'هند',flag:'🇮🇳',power:85},JP:{name:'ژاپن',flag:'🇯🇵',power:80},EG:{name:'مصر',flag:'🇪🇬',power:55},BR:{name:'برزیل',flag:'🇧🇷',power:75},KR:{name:'کره جنوبی',flag:'🇰🇷',power:78},IT:{name:'ایتالیا',flag:'🇮🇹',power:72},ES:{name:'اسپانیا',flag:'🇪🇸',power:70},CA:{name:'کانادا',flag:'🇨🇦',power:76},AU:{name:'استرالیا',flag:'🇦🇺',power:74},MX:{name:'مکزیک',flag:'🇲🇽',power:60},AR:{name:'آرژانتین',flag:'🇦🇷',power:65},ZA:{name:'آفریقای جنوبی',flag:'🇿🇦',power:58},NG:{name:'نیجریه',flag:'🇳🇬',power:50},KE:{name:'کنیا',flag:'🇰🇪',power:45},ID:{name:'اندونزی',flag:'🇮🇩',power:62},MY:{name:'مالزی',flag:'🇲🇾',power:60},TH:{name:'تایلند',flag:'🇹🇭',power:58},VN:{name:'ویتنام',flag:'🇻🇳',power:55},PH:{name:'فیلیپین',flag:'🇵🇭',power:52},SG:{name:'سنگاپور',flag:'🇸🇬',power:68},NZ:{name:'نیوزیلند',flag:'🇳🇿',power:60},SE:{name:'سوئد',flag:'🇸🇪',power:75},NO:{name:'نروژ',flag:'🇳🇴',power:73},FI:{name:'فنلاند',flag:'🇫🇮',power:70},PL:{name:'لهستان',flag:'🇵🇱',power:68},UA:{name:'اوکراین',flag:'🇺🇦',power:65},GR:{name:'یونان',flag:'🇬🇷',power:66},PT:{name:'پرتغال',flag:'🇵🇹',power:64},NL:{name:'هلند',flag:'🇳🇱',power:72},BE:{name:'بلژیک',flag:'🇧🇪',power:70},CH:{name:'سوئیس',flag:'🇨🇭',power:74},AT:{name:'اتریش',flag:'🇦🇹',power:66},DZ:{name:'الجزایر',flag:'🇩🇿',power:52},MA:{name:'مراکش',flag:'🇲🇦',power:50},SY:{name:'سوریه',flag:'🇸🇾',power:35},JO:{name:'اردن',flag:'🇯🇴',power:48},AE:{name:'امارات',flag:'🇦🇪',power:63},QA:{name:'قطر',flag:'🇶🇦',power:55},KW:{name:'کویت',flag:'🇰🇼',power:45}
+};
+const MAP_POS = {IR:[610,230],TR:[560,200],SA:[570,260],IQ:[570,225],AF:[650,210],PK:[680,235],RU:[700,120],CN:[780,210],US:[180,200],DE:[500,170],FR:[470,190],GB:[460,160],IN:[710,260],JP:[870,210],EG:[560,255],BR:[320,330],KR:[830,210],IT:[510,200],ES:[450,215],CA:[180,140],AU:[850,350],MX:[200,250],AR:[320,390],ZA:[540,380],NG:[480,290],KE:[580,320],ID:[790,300],MY:[770,285],TH:[760,265],VN:[770,250],PH:[820,265],SG:[770,295],NZ:[920,390],SE:[530,120],NO:[510,110],FI:[550,110],PL:[530,160],UA:[560,165],GR:[540,210],PT:[440,225],NL:[490,165],BE:[485,175],CH:[500,190],AT:[520,180],DZ:[490,255],MA:[450,255],SY:[575,215],JO:[575,235],AE:[620,265],QA:[605,255],KW:[585,240]};
+let state = {playerCountry:null,coins:500,food:300,soldiers:100,missiles:3,conquered:[],wounded:0,levels:{hospital:1,palace:1,farm:1},target:null,sanctioned:{}};
+function load(){const s=localStorage.getItem('cartoonk_save');if(s){try{Object.assign(state,JSON.parse(s));}catch(e){}}}
+function save(){localStorage.setItem('cartoonk_save',JSON.stringify(state));}
+function renderCountrySelect(){const g=document.getElementById('countryGrid');g.innerHTML='';Object.entries(COUNTRIES).forEach(([id,c])=>{const d=document.createElement('div');d.className='country-card';d.innerHTML=`<div class="flag">${c.flag}</div><div class="name">${c.name}</div>`;d.onclick=()=>chooseCountry(id);g.appendChild(d);});}
+function chooseCountry(id){state.playerCountry=id;save();document.getElementById('countrySelect').classList.add('hidden');document.getElementById('gameUI').classList.remove('hidden');initGame();}
+function buildWorldMap(){const svg=document.getElementById('worldMapSVG');svg.innerHTML='';Object.entries(MAP_POS).forEach(([id,pos])=>{const g=document.createElementNS('http://www.w3.org/2000/svg','g');const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',pos[0]);c.setAttribute('cy',pos[1]);c.setAttribute('r',14);c.dataset.id=id;c.onclick=()=>selectTarget(id);const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',pos[0]);t.setAttribute('y',pos[1]+4);t.setAttribute('text-anchor','middle');t.setAttribute('font-size','12');t.setAttribute('fill','#fff');t.style.pointerEvents='none';t.textContent=COUNTRIES[id]?.flag||'';g.appendChild(c);g.appendChild(t);svg.appendChild(g);});renderWorldMap();}
+function renderWorldMap(){document.querySelectorAll('#worldMapSVG circle').forEach(c=>{const id=c.dataset.id;c.classList.remove('conquered','myland','target');if(id===state.playerCountry)c.classList.add('myland');else if(state.conquered.includes(id))c.classList.add('conquered');else if(id===state.target)c.classList.add('target');});}
+function selectTarget(id){if(!id)return;if(id===state.playerCountry)return toast('کشور خودت رو نمی‌تونی هدف بگیری!');if(state.conquered.includes(id))return toast('این کشور فتح شده!');state.target=id;save();renderWorldMap();updateTargetUI();toast(`هدف: ${COUNTRIES[id].name}`);}
+function updateTargetUI(){const el=document.getElementById('targetName');if(state.target&&COUNTRIES[state.target])el.textContent=`${COUNTRIES[state.target].flag} ${COUNTRIES[state.target].name}`;else el.textContent='انتخاب نشده';}
+function upgrade(type){const cost=state.levels[type]*200;if(state.coins<cost)return toast(`سکه کافی نیست! نیاز: ${cost}`);state.coins-=cost;state.levels[type]++;updateUI();save();toast('ارتقا یافت!');}
+function healSoldiers(){if(state.wounded<=0)return toast('مجروحی نیست!');const maxHeal=state.levels.hospital*5;const toHeal=Math.min(state.wounded,maxHeal);const totalCost=toHeal*10;if(state.coins<totalCost)return toast(`سکه کافی نیست! نیاز: ${totalCost}`);state.coins-=totalCost;state.wounded-=toHeal;state.soldiers+=toHeal;toast(`${toHeal} سرباز درمان شد!`);updateUI();save();}
+function doSanction(){if(!state.target)return toast('هدف انتخاب کن!');if(state.coins<50)return toast('سکه کافی نیست!');state.coins-=50;state.sanctioned[state.target]=(state.sanctioned[state.target]||0)+1;logBattle(`🚫 ${COUNTRIES[state.target].name} تحریم شد!`);updateUI();save();}
+function doMissile(){if(!state.target)return toast('هدف انتخاب کن!');if(state.missiles<1)return toast('موشک نداری!');state.missiles--;animateMissile();setTimeout(()=>{state.sanctioned[state.target]=(state.sanctioned[state.target]||0)+3;logBattle(`🚀 موشک به ${COUNTRIES[state.target].name} برخورد کرد!`);updateUI();save();},1500);}
+function doAttack(){if(!state.target)return toast('هدف انتخاب کن!');if(state.soldiers<20)return toast('حداقل ۲۰ سرباز!');if(state.food<20)return toast('آذوقه کافی نیست!');state.food-=20;animateBattle();setTimeout(()=>{const tp=COUNTRIES[state.target].power-(state.sanctioned[state.target]||0)*5;const pp=state.soldiers*0.5+state.levels.palace*15+state.levels.farm*5;if(pp>tp){state.conquered.push(state.target);const lost=Math.floor(state.soldiers*0.3);state.wounded+=lost;state.soldiers-=lost;const gain=Math.floor(COUNTRIES[state.target].power*2);state.coins+=gain;logBattle(`🎉 ${COUNTRIES[state.target].name} فتح شد! +${gain} سکه`);toast('فتح شد!');state.target=null;}else{const lost=Math.floor(state.soldiers*0.5);state.wounded+=lost;state.soldiers-=lost;logBattle(`❌ شکست! ${lost} سرباز مجروح شدند.`);toast('شکست!');}updateUI();renderWorldMap();updateTargetUI();save();},2000);}
+function logBattle(m){document.getElementById('battleLog').textContent=m;}
+function animateBattle(){const s=document.getElementById('battleStage');s.innerHTML='';const a=document.createElement('div');a.className='soldier left';a.textContent='🪖';const b=document.createElement('div');b.className='soldier right';b.textContent='💂';s.appendChild(a);s.appendChild(b);setTimeout(()=>{a.style.left='45%';b.style.right='45%';},100);setTimeout(()=>{a.textContent='⚔️';b.textContent='🛡️';},900);}
+function animateMissile(){const s=document.getElementById('battleStage');s.innerHTML='';const m=document.createElement('div');m.className='missile';m.textContent='🚀';s.appendChild(m);setTimeout(()=>{m.style.left='85%';},50);setTimeout(()=>{const b=document.createElement('div');b.className='boom';b.textContent='💥';b.style.left='80%';b.style.bottom='45%';s.appendChild(b);},1400);}
+function updateUI(){document.getElementById('uiFood').textContent=Math.floor(state.food);document.getElementById('uiSoldiers').textContent=state.soldiers;document.getElementById('uiMissiles').textContent=state.missiles;document.getElementById('uiCoins').textContent=Math.floor(state.coins);document.getElementById('uiConquered').textContent=state.conquered.length;document.getElementById('uiWounded').textContent=state.wounded;document.getElementById('lvlHospital').textContent=state.levels.hospital;document.getElementById('lvlPalace').textContent=state.levels.palace;document.getElementById('lvlFarm').textContent=state.levels.farm;}
+document.querySelectorAll('.menu-bar button').forEach(btn=>{btn.onclick=()=>{document.querySelectorAll('.menu-bar button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.panel').forEach(p=>p.classList.add('hidden'));document.getElementById('tab-'+btn.dataset.tab).classList.remove('hidden');};});
+document.getElementById('volume').oninput=(e)=>{document.getElementById('volVal').textContent=e.target.value+'%';localStorage.setItem('cartoonk_volume',e.target.value);};
+document.getElementById('brightness').oninput=(e)=>{document.getElementById('brVal').textContent=e.target.value+'%';document.body.style.filter=`brightness(${e.target.value}%)`;localStorage.setItem('cartoonk_brightness',e.target.value);};
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2500);}
+function resetGame(){if(confirm('مطمئنی؟')){localStorage.removeItem('cartoonk_save');location.reload();}}
+function tick(){if(!state.playerCountry)return;state.coins+=state.levels.palace*2;state.food+=state.levels.farm*3;state.food=Math.max(0,state.food-state.soldiers*0.1);updateUI();}
+setInterval(tick,10000);
+function initGame(){buildWorldMap();updateUI();updateTargetUI();}
+load();renderCountrySelect();
+if(state.playerCountry&&COUNTRIES[state.playerCountry]){document.getElementById('countrySelect').classList.add('hidden');document.getElementById('gameUI').classList.remove('hidden');initGame();}
+save();
+</script>
+</body>
+</html>
